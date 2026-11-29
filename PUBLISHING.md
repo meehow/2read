@@ -23,7 +23,7 @@ Answers for the privacy tab:
 - **Single purpose:** Save the article in the current tab as a clean, readable
   page on IPFS and bookmark the link.
 - **activeTab, scripting:** Read the article from the current tab when the user
-  clicks the toolbar button. Nothing runs on any page before that click.
+  opens the 2read popup. Nothing runs on any page before that.
 - **bookmarks:** Create a bookmark for the saved article. Existing bookmarks
   are never read.
 - **Host permission (all sites):** Articles embed images from many other
@@ -32,7 +32,7 @@ Answers for the privacy tab:
   result to `ipfs.2read.net`.
 - **Remote code:** None. All code is in the package. `Readability.js` is the
   unmodified file from `@mozilla/readability` 0.6.0.
-- **Data usage:** Website content. Sent only when the user clicks the button,
+- **Data usage:** Website content. Sent only when the user presses "Save article" in the popup,
   only for that page, only to store the article. Not sold, not used for
   anything else.
 - **Privacy policy URL:** `https://2read.net/#privacy`
