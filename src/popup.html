@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="color-scheme" content="light dark">
+    <link rel="stylesheet" href="popup.css">
+    <title>2read</title>
+</head>
+<body>
+    <main>
+        <!-- A small sheet of the page to come, set in the chosen style. -->
+        <div id="sheet" class="sheet" data-style="serif">
+            <p id="title" class="sheet-title">Reading this page…</p>
+            <p id="source" class="sheet-source"></p>
+        </div>
+
+        <fieldset id="styles" class="styles">
+            <legend>Style</legend>
+            <label data-style="serif"><input type="radio" name="style" value="serif"><span>Serif</span></label>
+            <label data-style="sans"><input type="radio" name="style" value="sans"><span>Sans</span></label>
+            <label data-style="compact"><input type="radio" name="style" value="compact"><span>Compact</span></label>
+        </fieldset>
+
+        <p class="note">Anyone with the link can read the saved copy.</p>
+        <p id="error" class="error" role="alert" hidden></p>
+        <button id="save" type="button" disabled>Save article</button>
+    </main>
+    <script src="popup.js"></script>
+</body>
+</html>

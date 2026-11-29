@@ -10,11 +10,17 @@ const MAX_IMAGES = 200;
 const PARALLEL_FETCHES = 6;
 const IMAGE_TIMEOUT_MS = 20000;
 
+// A preview is reused when Save follows it this soon.
+const PREVIEW_TTL_MS = 60000;
+// Among the candidates of a srcset, take the largest up to this width.
+const MAX_IMAGE_WIDTH = 1600;
+
 const DEFAULT_TITLE = chrome.runtime.getManifest().action.default_title;
 const busy = new Set();
+let previewed = null;
 
 // Runs inside the page, after Readability.js has been injected.
-function extractArticle(maxImages) {
+function extractArticle(maxImages, maxWidth) {
     const article = new Readability(document.cloneNode(true), { serializer: el => el }).parse();
     if (!article || !article.content) {
         return null;
@@ -23,14 +29,28 @@ function extractArticle(maxImages) {
     // <picture> alternatives would still point at the original site.
     root.querySelectorAll('source').forEach(el => el.remove());
 
+    // Sites often put a small placeholder in src and the real picture in
+    // srcset. Take the largest candidate that is not needlessly big.
+    function pictureURL(img) {
+        const candidates = (img.getAttribute('srcset') || '').split(/,\s+/).map(part => {
+            const [url, size = '1x'] = part.trim().split(/\s+/);
+            const n = parseFloat(size);
+            // "2x" counts as twice a typical column.
+            return { url, width: size.endsWith('w') ? n : n * maxWidth / 2 };
+        }).filter(c => c.url && c.width > 0).sort((a, b) => a.width - b.width);
+        const fitting = candidates.filter(c => c.width <= maxWidth);
+        const pick = fitting.pop() || candidates[0];
+        try {
+            return pick ? new URL(pick.url, document.baseURI).href : img.getAttribute('src') ? img.src : '';
+        } catch {
+            return '';
+        }
+    }
+
     const images = {};
     const keys = new Map();
     root.querySelectorAll('img').forEach(img => {
-        let url = img.getAttribute('src') ? img.src : '';
-        if (!url && img.getAttribute('srcset')) {
-            const first = img.getAttribute('srcset').trim().split(/\s+/)[0];
-            url = new URL(first, document.baseURI).href;
-        }
+        const url = pictureURL(img);
         let key = keys.get(url);
         if (url && !key && keys.size < maxImages) {
             key = `img${String(keys.size).padStart(6, '0')}`;
@@ -106,22 +126,17 @@ function refusal(response) {
     }
 }
 
-async function save(tab) {
-    // Must be the first call so it still counts as the user's click. It
-    // resolves at once when access to all sites is already granted.
-    const granted = await chrome.permissions.request({ origins: ['<all_urls>'] }).catch(() => true);
-    if (!granted) {
-        throw new Error('2read needs access to web sites to fetch the article and its images');
-    }
-
+// Runs Readability in the tab. The click on the toolbar button gave us
+// access to it.
+async function extract(tabId) {
     let article;
     try {
-        const target = { tabId: tab.id };
+        const target = { tabId };
         await chrome.scripting.executeScript({ target, files: ['Readability.js'] });
         const [injection] = await chrome.scripting.executeScript({
             target,
             func: extractArticle,
-            args: [MAX_IMAGES],
+            args: [MAX_IMAGES, MAX_IMAGE_WIDTH],
         });
         article = injection && injection.result;
     } catch (e) {
@@ -131,6 +146,34 @@ async function save(tab) {
     if (!article) {
         throw new Error('No article found on this page');
     }
+    return article;
+}
+
+// What the popup shows before anything is uploaded.
+async function preview(tabId) {
+    show(tabId, '', DEFAULT_TITLE);
+    try {
+        const article = await extract(tabId);
+        previewed = { tabId, article, at: Date.now() };
+        let site = article.siteName;
+        if (!site) {
+            site = new URL(article.url).host;
+        }
+        return { title: article.title, site, images: Object.keys(article.images).length };
+    } catch (e) {
+        return { error: e.message };
+    }
+}
+
+async function save(tabId, style) {
+    let article;
+    if (previewed && previewed.tabId === tabId && Date.now() - previewed.at < PREVIEW_TTL_MS) {
+        article = previewed.article;
+    } else {
+        article = await extract(tabId);
+    }
+    previewed = null;
+    article.style = style;
 
     const { images, ...fields } = article;
     const json = JSON.stringify(fields);
@@ -160,6 +203,7 @@ async function save(tab) {
     const { cid } = await response.json();
 
     const url = `${GATEWAY}${cid}/`;
+    const tab = await chrome.tabs.get(tabId);
     await chrome.tabs.create({ url, index: tab.index + 1, openerTabId: tab.id });
     await chrome.bookmarks.create({ title: article.title || url, url });
 }
@@ -170,20 +214,38 @@ function show(tabId, text, title) {
     chrome.action.setTitle({ tabId, title }).catch(() => {});
 }
 
-function handleClick(tab) {
-    if (busy.has(tab.id)) {
-        return;
+// Saves the article and resolves to what the popup should show. The badge
+// carries the same news in case the popup is gone by then.
+async function start(tabId, style) {
+    if (busy.has(tabId)) {
+        return { error: 'Already saving this page' };
     }
-    busy.add(tab.id);
+    busy.add(tabId);
     chrome.action.setBadgeBackgroundColor({ color: '#fde94a' });
-    show(tab.id, '...', 'Saving this article');
-    save(tab).then(
-        () => show(tab.id, '', DEFAULT_TITLE),
-        e => {
-            chrome.action.setBadgeBackgroundColor({ tabId: tab.id, color: '#d93025' }).catch(() => {});
-            show(tab.id, '!', `2read: ${e.message}`);
-        },
-    ).finally(() => busy.delete(tab.id));
+    show(tabId, '...', 'Saving this article');
+    try {
+        await save(tabId, style);
+        show(tabId, '', DEFAULT_TITLE);
+        return { ok: true };
+    } catch (e) {
+        chrome.action.setBadgeBackgroundColor({ tabId, color: '#d93025' }).catch(() => {});
+        show(tabId, '!', `2read: ${e.message}`);
+        return { error: e.message };
+    } finally {
+        busy.delete(tabId);
+    }
 }
 
-chrome.action.onClicked.addListener(handleClick);
+// The popup asks for a preview when it opens and for a save when its button
+// is pressed. The work happens here because a popup dies with its window.
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+    if (message.type === 'preview') {
+        preview(message.tabId).then(sendResponse);
+        return true;
+    }
+    if (message.type === 'save') {
+        start(message.tabId, message.style).then(sendResponse);
+        return true;
+    }
+    return false;
+});

@@ -1,0 +1,110 @@
+:root {
+    color-scheme: light dark;
+    --bg: #fff;
+    --ink: #1f2530;
+    --soft: #636d7d;
+    --rule: #d9dce1;
+    --mark: #ffe14a;
+    --mark-ink: #1f2530;
+    --alert: #b3261e;
+}
+@media (prefers-color-scheme: dark) {
+    :root {
+        --bg: #1d1f23;
+        --ink: #dde0e5;
+        --soft: #989fac;
+        --rule: #363a42;
+        --alert: #ff8a80;
+    }
+}
+
+* { box-sizing: border-box; }
+
+body {
+    width: 340px;
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 14px/1.45 system-ui, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+}
+main { padding: 14px; }
+p { margin: 0; }
+
+/* The sheet borrows a few values from server/assets/styles, enough to show
+   what each style feels like. */
+.sheet {
+    padding: 16px 16px 14px;
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    background: var(--paper);
+    color: var(--page-ink);
+}
+.sheet-title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+    overflow-wrap: break-word;
+    text-wrap: balance;
+}
+.sheet-source { margin-top: 8px; color: var(--page-soft); font-size: 12px; }
+.sheet-source:empty { display: none; }
+
+.sheet[data-style="serif"] { --paper: #fdfdfb; --page-ink: #1f2530; --page-soft: #636d7d; }
+.sheet[data-style="sans"] { --paper: #fff; --page-ink: #1e2126; --page-soft: #646b76; }
+.sheet[data-style="compact"] { --paper: #fff; --page-ink: #202122; --page-soft: #5f6368; padding: 12px 14px 10px; }
+@media (prefers-color-scheme: dark) {
+    .sheet[data-style="serif"] { --paper: #15181d; --page-ink: #d8dce3; --page-soft: #949daf; }
+    .sheet[data-style="sans"] { --paper: #17181b; --page-ink: #dcdee2; --page-soft: #979da8; }
+    .sheet[data-style="compact"] { --paper: #1a1b1e; --page-ink: #d6d8dc; --page-soft: #9aa0a8; }
+}
+
+[data-style="serif"] { font-family: "Iowan Old Style", Charter, "Bitstream Charter", "Sitka Text", Cambria, "Noto Serif", "DejaVu Serif", Georgia, serif; }
+[data-style="sans"] { font-family: "Avenir Next", "Segoe UI Variable Text", "Segoe UI", Ubuntu, Roboto, "Noto Sans", system-ui, sans-serif; }
+[data-style="compact"] { font-family: system-ui, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", Arial, sans-serif; }
+
+.sheet[data-style="serif"] .sheet-title { font-size: 21px; font-weight: 400; line-height: 1.12; letter-spacing: -.012em; }
+.sheet[data-style="sans"] .sheet-title { font-size: 20px; font-weight: 750; line-height: 1.12; letter-spacing: -.022em; }
+.sheet[data-style="compact"] .sheet-title { font-size: 15px; font-weight: 700; line-height: 1.2; }
+.sheet[data-style="compact"] .sheet-source { margin-top: 4px; font-size: 11px; }
+
+/* While the page is being read, and when it has no article. */
+.sheet.is-quiet { background: transparent; border-style: dashed; }
+.sheet.is-quiet .sheet-title { color: var(--soft); font: inherit; font-family: system-ui, sans-serif; letter-spacing: 0; }
+
+.styles { display: flex; gap: 4px; margin: 12px 0 0; padding: 0; border: 0; }
+.styles legend { padding: 0; margin-bottom: 4px; color: var(--soft); font-size: 12px; }
+.styles label { flex: 1; cursor: pointer; }
+.styles input { position: absolute; opacity: 0; pointer-events: none; }
+.styles span {
+    display: block;
+    padding: 7px 4px;
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    text-align: center;
+    font-size: 15px;
+    line-height: 1.2;
+}
+.styles label[data-style="compact"] span { font-size: 13px; padding-block: 8px; }
+/* The chosen one is underlined with the highlighter. */
+.styles input:checked + span { border-color: var(--ink); box-shadow: inset 0 -4px 0 var(--mark); }
+.styles input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
+.styles:disabled label { cursor: default; opacity: .55; }
+
+.note { margin-top: 12px; color: var(--soft); font-size: 12px; }
+.error { margin-top: 8px; color: var(--alert); }
+
+button {
+    width: 100%;
+    margin-top: 12px;
+    padding: 9px 12px;
+    border: 0;
+    border-radius: 3px;
+    background: var(--mark);
+    color: var(--mark-ink);
+    font: 600 14px/1.3 system-ui, sans-serif;
+    cursor: pointer;
+}
+button:hover:enabled { filter: brightness(.95); }
+button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+button:disabled { opacity: .5; cursor: default; }
