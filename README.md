@@ -2,25 +2,57 @@
 
 ## [Firefox addon](https://addons.mozilla.org/en-US/firefox/addon/2read/)
 
-## [Chrome extension](https://chrome.google.com/webstore/detail/2read/nooeemkngkckhnlfbmikbkiiabbbnlap)
+## [Chrome extension](https://chromewebstore.google.com/detail/2read/nooeemkngkckhnlfbmikbkiiabbbnlap)
+
+One click turns the article in your current tab into a clean, readable page,
+stores it on [IPFS](https://ipfs.tech/) and bookmarks the permanent link.
 
 ### Features
 
 - Web article cleaning for readability
-- Upload to [IPFS](https://ipfs.io/)
-- Seeding the content to multiple gateways
-- Automatic "pinning"
-- Automatic copying to [Mutable File System (MFS)](https://docs.ipfs.io/guides/concepts/mfs/)
+- Images are saved together with the text, nothing loads from the original site
+- Storage on IPFS under a content address that never changes
 - Automatic bookmarking
+- No account and no setup
+
+### How it works
+
+The extension extracts the article with Mozilla's
+[Readability](https://github.com/mozilla/readability), downloads its images and
+sends both to `ipfs.2read.net`. That server builds the page, removes scripts
+and other active content, pins the result on its IPFS node and announces it to
+the network. The saved link opens through
+[inbrowser.link](https://inbrowser.link/), a gateway that fetches and verifies
+the content inside your browser.
+
+### Keeping your own copy
+
+Every saved article has a CID, the long identifier in its link. Anyone running
+an IPFS node (for example [IPFS Desktop](https://github.com/ipfs/ipfs-desktop/releases))
+can keep a full copy that does not depend on 2read:
+
+```
+ipfs pin add <CID>
+```
+
+### Privacy
+
+When you click the 2read button, the extension sends the address, the cleaned
+text and the images of that one page to `ipfs.2read.net`. Nothing is sent at
+any other time. There are no accounts, no analytics and no logs of who saved
+what. Saved articles are public: anyone who has the link or the CID can read
+them. To have an article removed, open an issue with its link.
 
 ### Release notes
 
-- v1.8 - copy articles to [Mutable File System (MFS)](https://docs.ipfs.io/guides/concepts/mfs/)
+- v2.0 - works again. Manifest V3, own storage server instead of the public
+  writable gateways that no longer exist, images and styles stored with each
+  article, updated Readability
+- v1.8 - copy articles to Mutable File System (MFS)
 - v1.7 - serious speedup, more gateways added, automatic fastest gateway selection, image pre-seeding
 
-### Note
+### Development
 
-Content shared with this addon is just cached on IPFS servers. If you want to pin the content permanently, you need to have IPFS node running on your computer. You can easily install your local IPFS node using one of these desktop clients:
-
-- [ipfs-desktop](https://github.com/ipfs-shipyard/ipfs-desktop/releases)
-- [Orion](https://orion.siderus.io/)
+- `src/` is the extension, loaded unpacked as is. There is no build step.
+- `make lint` checks it with Mozilla's `web-ext`.
+- `make release` builds `2read.zip` for the stores.
