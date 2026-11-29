@@ -21,7 +21,92 @@ let previewed = null;
 
 // Runs inside the page, after Readability.js has been injected.
 function extractArticle(maxImages, maxWidth) {
-    const article = new Readability(document.cloneNode(true), { serializer: el => el }).parse();
+    const doc = document.cloneNode(true);
+
+    // Pictures built from layers. Wikipedia draws a football kit as coloured
+    // boxes with see-through images on top, all put in place by styles that
+    // a saved page does not keep. Such a picture becomes a single image
+    // here, with a note of what goes where. The background script paints it.
+    const layered = [];
+    const boxes = new Set();
+    document.querySelectorAll('img').forEach(img => {
+        for (let el = img, up = 0; el && up < 4; el = el.parentElement, up++) {
+            if (getComputedStyle(el).position === 'absolute') {
+                if (el.offsetParent && el.offsetParent !== document.body) {
+                    boxes.add(el.offsetParent);
+                }
+                break;
+            }
+        }
+    });
+    if (boxes.size) {
+        const originals = [...document.querySelectorAll('*')];
+        const copies = [...doc.querySelectorAll('*')];
+        const painted = color => color !== 'transparent' && !/^rgba\(.*,\s*0\)$|\/\s*0\)$/.test(color);
+        boxes.forEach(box => {
+            const frame = box.getBoundingClientRect();
+            const copy = copies[originals.indexOf(box)];
+            // Small and without text, or it is something else: a slide show,
+            // a map with labels, a whole page layout.
+            if (copies.length !== originals.length || !copy || !doc.contains(copy) || box.textContent.trim()
+                || frame.width < 1 || frame.height < 1 || frame.width > 400 || frame.height > 400) {
+                return;
+            }
+            const layers = [];
+            let pictures = 0;
+            for (const el of [box, ...box.querySelectorAll('*')]) {
+                const r = el.getBoundingClientRect();
+                if (!r.width || !r.height || !el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) {
+                    continue;
+                }
+                const place = { x: r.left - frame.left, y: r.top - frame.top, w: r.width, h: r.height };
+                const color = getComputedStyle(el).backgroundColor;
+                if (painted(color)) {
+                    layers.push({ ...place, color });
+                }
+                if (el.localName === 'img' && (el.currentSrc || el.src)) {
+                    layers.push({ ...place, url: el.currentSrc || el.src });
+                    pictures++;
+                }
+            }
+            if (pictures < 2 || layers.length > 40) {
+                return;
+            }
+            const named = box.querySelector('img[alt]:not([alt=""]), [title]:not([title=""])');
+            const img = doc.createElement('img');
+            img.setAttribute('src', `layers:${layered.length}`);
+            img.setAttribute('width', Math.round(frame.width));
+            img.setAttribute('height', Math.round(frame.height));
+            img.setAttribute('alt', named ? named.getAttribute('alt') || named.getAttribute('title') : '');
+            copy.replaceWith(img);
+            layered.push({ width: Math.round(frame.width), height: Math.round(frame.height), layers });
+        });
+    }
+
+    // Formulas. Sites draw them with a script (MathJax, KaTeX) or as images
+    // and keep the real MathML next to that, hidden, for screen readers.
+    // The drawing does not survive without the site's scripts and styles.
+    // The MathML does, because browsers render it on their own. So put the
+    // MathML where the drawing was.
+    doc.querySelectorAll('math').forEach(math => {
+        math.querySelectorAll('annotation, annotation-xml').forEach(el => el.remove());
+        const drawn = math.closest('mjx-container, .katex, .MathJax');
+        if (drawn) {
+            drawn.replaceWith(math);
+            return;
+        }
+        // Wikipedia: a hidden wrapper, followed by the drawing.
+        const hidden = math.closest('.mwe-math-mathml-a11y');
+        if (hidden) {
+            const next = hidden.nextElementSibling;
+            if (next && next.matches('mjx-container, img[class*="mwe-math-fallback-image"]')) {
+                next.remove();
+            }
+            hidden.replaceWith(math);
+        }
+    });
+
+    const article = new Readability(doc, { serializer: el => el }).parse();
     if (!article || !article.content) {
         return null;
     }
@@ -50,12 +135,14 @@ function extractArticle(maxImages, maxWidth) {
     const images = {};
     const keys = new Map();
     root.querySelectorAll('img').forEach(img => {
-        const url = pictureURL(img);
+        // A layered picture is sent as the note made above, not as an address.
+        const drawn = layered[(/^layers:(\d+)$/.exec(img.getAttribute('src') || '') || [])[1]];
+        const url = drawn ? img.getAttribute('src') : pictureURL(img);
         let key = keys.get(url);
         if (url && !key && keys.size < maxImages) {
             key = `img${String(keys.size).padStart(6, '0')}`;
             keys.set(url, key);
-            images[key] = url;
+            images[key] = drawn || url;
         }
         if (!key) {
             img.remove();
@@ -97,6 +184,36 @@ async function fetchImage(url) {
     }
 }
 
+// Paints a picture that the page had built from layers, see extractArticle.
+// A layer that cannot be loaded would spoil it, so the picture is skipped then.
+async function paintLayers({ width, height, layers }, load) {
+    // Twice the size on the page, for sharp edges on dense screens.
+    const scale = 2;
+    try {
+        const canvas = new OffscreenCanvas(width * scale, height * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.scale(scale, scale);
+        for (const layer of layers) {
+            if (layer.color) {
+                ctx.fillStyle = layer.color;
+                ctx.fillRect(layer.x, layer.y, layer.w, layer.h);
+                continue;
+            }
+            const blob = await load(layer.url);
+            if (!blob) {
+                return null;
+            }
+            const bitmap = await createImageBitmap(blob);
+            ctx.drawImage(bitmap, layer.x, layer.y, layer.w, layer.h);
+            bitmap.close();
+        }
+        return await canvas.convertToBlob({ type: 'image/png' });
+    } catch (e) {
+        console.warn('2read: skipping layered picture', e);
+        return null;
+    }
+}
+
 // Downloads the images a few at a time. Failures only cost that image.
 async function fetchImages(images) {
     const queue = Object.entries(images);
@@ -104,8 +221,8 @@ async function fetchImages(images) {
     let total = 0;
     async function worker() {
         for (let next = queue.shift(); next; next = queue.shift()) {
-            const [key, url] = next;
-            const blob = await fetchImage(url);
+            const [key, source] = next;
+            const blob = typeof source === 'string' ? await fetchImage(source) : await paintLayers(source, fetchImage);
             if (blob && total + blob.size <= MAX_TOTAL_BYTES) {
                 total += blob.size;
                 blobs.set(key, blob);

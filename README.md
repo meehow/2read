@@ -13,6 +13,7 @@ on [IPFS](https://ipfs.tech/) and bookmarks the permanent link.
 - Three reading styles to choose from: Serif, Sans and Compact
 - Dark mode in every style, following the reader's system setting
 - Images are saved together with the text, nothing loads from the original site
+- Formulas are kept, on Wikipedia and on sites that use MathJax or KaTeX
 - Storage on IPFS under a content address that never changes
 - Automatic bookmarking
 - No account and no setup
@@ -52,7 +53,7 @@ them. To have an article removed, open an issue with its link.
 - v2.0 - works again. Manifest V3, own storage server instead of the public
   writable gateways that no longer exist, images and styles stored with each
   article, updated Readability. A preview before anything is saved, three
-  reading styles and dark mode
+  reading styles, dark mode and formulas
 - v1.8 - copy articles to Mutable File System (MFS)
 - v1.7 - serious speedup, more gateways added, automatic fastest gateway selection, image pre-seeding
 
