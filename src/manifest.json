@@ -1,24 +1,48 @@
 {
-    "manifest_version": 2,
+    "manifest_version": 3,
     "name": "2read",
-    "version": "1.8.8",
+    "version": "2.0.0",
     "homepage_url": "https://2read.net/",
     "description": "Convert article in current tab to readable form and upload it to IPFS.",
     "icons": {
-        "48": "icon.png"
+        "16": "icons/icon-16.png",
+        "32": "icons/icon-32.png",
+        "48": "icons/icon-48.png",
+        "128": "icons/icon-128.png"
     },
     "permissions": [
         "activeTab",
-        "*://*/*",
+        "scripting",
         "bookmarks"
     ],
-    "browser_action": {
-        "default_icon": "icon.png",
-        "default_title": "2read"
+    "host_permissions": [
+        "<all_urls>"
+    ],
+    "action": {
+        "default_icon": {
+            "16": "icons/icon-16.png",
+            "32": "icons/icon-32.png",
+            "48": "icons/icon-48.png"
+        },
+        "default_title": "Save this article with 2read"
     },
     "background": {
+        "service_worker": "background.js",
         "scripts": [
             "background.js"
         ]
+    },
+    "minimum_chrome_version": "121",
+    "browser_specific_settings": {
+        "gecko": {
+            "id": "{5574a959-7d28-41e4-919d-cff1ab57d4be}",
+            "strict_min_version": "140.0",
+            "data_collection_permissions": {
+                "required": [
+                    "websiteContent",
+                    "browsingActivity"
+                ]
+            }
+        }
     }
 }
