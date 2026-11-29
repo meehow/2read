@@ -22,6 +22,15 @@ let previewed = null;
 // Runs inside the page, after Readability.js has been injected.
 function extractArticle(maxImages, maxWidth) {
     const doc = document.cloneNode(true);
+    // The copy holds the same elements in the same order, so an element of
+    // the page and its copy find each other by position. The copy also
+    // carries that position, to tell afterwards what Readability kept.
+    const originals = [...document.querySelectorAll('*')];
+    const copies = [...doc.querySelectorAll('*')];
+    const paired = originals.length === copies.length;
+    if (paired) {
+        copies.forEach((copy, i) => copy.setAttribute('data-2read', i));
+    }
 
     // Pictures built from layers. Wikipedia draws a football kit as coloured
     // boxes with see-through images on top, all put in place by styles that
@@ -39,16 +48,14 @@ function extractArticle(maxImages, maxWidth) {
             }
         }
     });
-    if (boxes.size) {
-        const originals = [...document.querySelectorAll('*')];
-        const copies = [...doc.querySelectorAll('*')];
+    if (boxes.size && paired) {
         const painted = color => color !== 'transparent' && !/^rgba\(.*,\s*0\)$|\/\s*0\)$/.test(color);
         boxes.forEach(box => {
             const frame = box.getBoundingClientRect();
             const copy = copies[originals.indexOf(box)];
             // Small and without text, or it is something else: a slide show,
             // a map with labels, a whole page layout.
-            if (copies.length !== originals.length || !copy || !doc.contains(copy) || box.textContent.trim()
+            if (!copy || !doc.contains(copy) || box.textContent.trim()
                 || frame.width < 1 || frame.height < 1 || frame.width > 400 || frame.height > 400) {
                 return;
             }
@@ -114,11 +121,88 @@ function extractArticle(maxImages, maxWidth) {
     // <picture> alternatives would still point at the original site.
     root.querySelectorAll('source').forEach(el => el.remove());
 
+    // The entries of a srcset. An address is everything up to the next
+    // space and may hold commas itself. Sites also write the list without
+    // a space after the comma that ends an entry.
+    const listed = img => [...(img.getAttribute('srcset') || '')
+        .matchAll(/\s*(?:(\S*[^\s,]),+(?=\s|$)|(\S+)(?:\s+([^,]*))?(?:,|$))/g)]
+        .map(m => ({ url: m[1] || m[2], size: (m[3] || '').trim() || '1x' }));
+
+    const kept = new Set([...root.querySelectorAll('[data-2read]')].map(el => originals[el.getAttribute('data-2read')]));
+    root.querySelectorAll('[data-2read]').forEach(el => el.removeAttribute('data-2read'));
+
+    // The lead picture. Many sites put it in a block of its own next to the
+    // title, outside the container that holds the text, and Readability
+    // takes only that container. So look for it on the page: the largest
+    // picture between the title and the first paragraph that was kept, in
+    // the same column, and not part of the navigation, a sidebar or a
+    // teaser for another article.
+    if (paired) {
+        const shown = el => el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
+        const place = el => {
+            const r = el.getBoundingClientRect();
+            return { x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height };
+        };
+        const ownText = el => [...el.childNodes].reduce((n, node) =>
+            n + (node.nodeType === Node.TEXT_NODE ? node.textContent.trim().length : 0), 0);
+        const addresses = img => [img.currentSrc, img.getAttribute('src') && img.src, ...listed(img).map(c => c.url)]
+            .filter(Boolean).map(url => {
+                try {
+                    return new URL(url, document.baseURI).href;
+                } catch {
+                    return '';
+                }
+            });
+        const first = [...kept].filter(el => el && ownText(el) >= 80 && shown(el)).map(place)
+            .filter(p => p.w > 0).sort((a, b) => a.y - b.y)[0];
+        if (first) {
+            const headings = [...document.querySelectorAll('h1')].filter(shown);
+            const wanted = (article.title || '').trim().slice(0, 30).toLowerCase();
+            const heading = headings.find(h => wanted && h.textContent.toLowerCase().includes(wanted)) || headings[0];
+            const top = heading ? place(heading).y : first.y - 600;
+            const here = location.href.split(/[?#]/)[0];
+            const teaser = el => {
+                const link = el.closest('a[href]');
+                const to = link ? link.href.split(/[?#]/)[0] : here;
+                return to !== here && !/\.(jpe?g|png|gif|webp|avif)$/i.test(to);
+            };
+            // Readability rebuilds some pictures, so position alone does not
+            // tell whether one was kept. Its address does.
+            const saved = new Set([...root.querySelectorAll('img')].flatMap(addresses));
+            const isKept = el => kept.has(el) || addresses(el).some(url => saved.has(url));
+            const overlap = p => Math.min(p.x + p.w, first.x + first.w) - Math.max(p.x, first.x);
+            const placed = [...document.querySelectorAll('img')].filter(shown).map(el => ({ el, ...place(el) }))
+                .filter(p => p.w >= 300 && p.h >= 150
+                    && p.y > top - 900 && p.y < first.y + 50 && overlap(p) >= first.w / 2
+                    && !p.el.closest('nav, aside, footer, [role=navigation], [role=banner], [role=complementary]')
+                    && !teaser(p.el));
+            // Nothing to do when a picture in that place was kept already.
+            const lead = placed.some(p => isKept(p.el)) ? null : placed.sort((a, b) => b.w * b.h - a.w * a.h)[0];
+            if (lead) {
+                const img = doc.importNode(lead.el, false);
+                // What the browser chose, also from a <picture>.
+                if (!img.getAttribute('srcset') && lead.el.currentSrc) {
+                    img.setAttribute('src', lead.el.currentSrc);
+                }
+                const figure = doc.createElement('figure');
+                figure.append(img);
+                const frame = lead.el.closest('figure');
+                const caption = frame && frame.querySelectorAll('img').length === 1 && frame.querySelector('figcaption');
+                const text = caption ? caption.textContent.trim().replace(/\s+/g, ' ').slice(0, 500) : '';
+                if (text) {
+                    const figcaption = doc.createElement('figcaption');
+                    figcaption.textContent = text;
+                    figure.append(figcaption);
+                }
+                root.prepend(figure);
+            }
+        }
+    }
+
     // Sites often put a small placeholder in src and the real picture in
     // srcset. Take the largest candidate that is not needlessly big.
     function pictureURL(img) {
-        const candidates = (img.getAttribute('srcset') || '').split(/,\s+/).map(part => {
-            const [url, size = '1x'] = part.trim().split(/\s+/);
+        const candidates = listed(img).map(({ url, size }) => {
             const n = parseFloat(size);
             // "2x" counts as twice a typical column.
             return { url, width: size.endsWith('w') ? n : n * maxWidth / 2 };
