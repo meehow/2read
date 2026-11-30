@@ -128,7 +128,104 @@ function extractArticle(maxImages, maxWidth) {
         .matchAll(/\s*(?:(\S*[^\s,]),+(?=\s|$)|(\S+)(?:\s+([^,]*))?(?:,|$))/g)]
         .map(m => ({ url: m[1] || m[2], size: (m[3] || '').trim() || '1x' }));
 
-    const kept = new Set([...root.querySelectorAll('[data-2read]')].map(el => originals[el.getAttribute('data-2read')]));
+    const ownText = el => [...el.childNodes].reduce((text, node) =>
+        text + (node.nodeType === Node.TEXT_NODE ? node.textContent : ''), '').replace(/\s+/g, ' ').trim();
+    const original = copy => originals[copy.getAttribute('data-2read')];
+
+    // Things that are not the article and came along anyway. Readability
+    // sometimes takes a container larger than the article, and sites put
+    // advertisements between the paragraphs as ordinary linked pictures.
+    // Three checks, all made on the page itself:
+    //  - when the page has an <article> that holds nearly all of the kept
+    //    text, whatever lies outside of it goes: teasers, footers, banners
+    //  - a block that says nothing but "Advertisement" goes, together with
+    //    what surrounds it as far as that holds no other text and no
+    //    picture of its own
+    //  - navigation goes
+    if (paired) {
+        const tagged = [...root.querySelectorAll('[data-2read]')];
+        const texts = tagged.map(original).map(el => ({ el, length: el ? ownText(el).length : 0 })).filter(t => t.length);
+        const total = texts.reduce((n, t) => n + t.length, 0);
+        let main = null;
+        let most = 0;
+        document.querySelectorAll('article').forEach(el => {
+            const held = texts.reduce((n, t) => n + (el.contains(t.el) ? t.length : 0), 0);
+            if (held > most) {
+                main = el;
+                most = held;
+            }
+        });
+        if (most < total * 0.9) {
+            main = null;
+        }
+
+        const AD_LABEL = /^(ad|ads|advertisement|advertising|sponsored|promoted|reklama|sponsorowane|materiał sponsorowany|anzeige|werbung|publicité|annonce|publicidad|anuncio|publicidade|pubblicità|advertentie|реклама)$/iu;
+        // A heading or a table cell with that word is the article speaking.
+        const isLabel = el => AD_LABEL.test(ownText(el).replace(/^[^\p{L}]+|[^\p{L}]+$/gu, ''))
+            && !el.closest('h1, h2, h3, h4, h5, h6, li, td, th, dt, dd, figcaption, caption');
+        const textNodes = el => document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        const labels = new Set();
+        for (let walker = textNodes(document.body), node = walker.nextNode(); node; node = walker.nextNode()) {
+            const text = node.textContent.trim();
+            if (text && text.length < 40 && isLabel(node.parentElement)) {
+                labels.add(node.parentElement);
+            }
+        }
+        const saysMore = el => {
+            let length = 0;
+            for (let walker = textNodes(el), node = walker.nextNode(); node && length <= 2; node = walker.nextNode()) {
+                if (!labels.has(node.parentElement)) {
+                    length += node.textContent.trim().length;
+                }
+            }
+            return length > 2;
+        };
+        // An advertisement is a link. A picture that is not is content.
+        const hasPicture = el => [...el.querySelectorAll('img')].some(img => {
+            const r = img.getBoundingClientRect();
+            return r.width > 100 && r.height > 60 && !img.closest('a[href]');
+        });
+        const slots = [...labels].map(label => {
+            let slot = label;
+            for (let up = slot.parentElement; up && up !== main && up !== document.body && !saysMore(up) && !hasPicture(up); up = slot.parentElement) {
+                slot = up;
+            }
+            return slot;
+        });
+
+        const junk = el => (main && !main.contains(el) && !el.contains(main))
+            || slots.some(slot => slot.contains(el))
+            || el.closest('nav, [role=navigation]');
+        const drop = [];
+        for (const copy of tagged) {
+            // In page order, so what sits inside a dropped block is covered.
+            if (drop.length && drop[drop.length - 1].contains(copy)) {
+                continue;
+            }
+            const el = original(copy);
+            if (el && junk(el)) {
+                drop.push(copy);
+            }
+        }
+        // Losing a third of the text means the page was misread, not cleaned.
+        const gone = drop.reduce((n, copy) => n + copy.textContent.length, 0);
+        if (gone <= root.textContent.length / 3) {
+            const empty = el => !el.textContent.trim()
+                && !el.querySelector('img, picture, math, svg, video, audio, canvas, iframe, table, hr');
+            drop.forEach(copy => {
+                let up = copy.parentElement;
+                copy.remove();
+                // Wrappers that held nothing else.
+                while (up && up !== root && empty(up)) {
+                    const next = up.parentElement;
+                    up.remove();
+                    up = next;
+                }
+            });
+        }
+    }
+
+    const kept = new Set([...root.querySelectorAll('[data-2read]')].map(original));
     root.querySelectorAll('[data-2read]').forEach(el => el.removeAttribute('data-2read'));
 
     // The lead picture. Many sites put it in a block of its own next to the
@@ -143,8 +240,6 @@ function extractArticle(maxImages, maxWidth) {
             const r = el.getBoundingClientRect();
             return { x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height };
         };
-        const ownText = el => [...el.childNodes].reduce((n, node) =>
-            n + (node.nodeType === Node.TEXT_NODE ? node.textContent.trim().length : 0), 0);
         const addresses = img => [img.currentSrc, img.getAttribute('src') && img.src, ...listed(img).map(c => c.url)]
             .filter(Boolean).map(url => {
                 try {
@@ -153,7 +248,7 @@ function extractArticle(maxImages, maxWidth) {
                     return '';
                 }
             });
-        const first = [...kept].filter(el => el && ownText(el) >= 80 && shown(el)).map(place)
+        const first = [...kept].filter(el => el && ownText(el).length >= 80 && shown(el)).map(place)
             .filter(p => p.w > 0).sort((a, b) => a.y - b.y)[0];
         if (first) {
             const headings = [...document.querySelectorAll('h1')].filter(shown);
