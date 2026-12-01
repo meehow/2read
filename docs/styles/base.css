@@ -174,8 +174,9 @@ a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 /* Footer */
 
-.foot { margin-top: 3.5em; padding-bottom: 3em; color: var(--soft); font-size: .8em; }
-.foot a { background: var(--mark); color: var(--mark-ink); padding: .1em .35em; text-decoration: none; }
+.foot { margin-top: 3.5em; padding-bottom: 3em; }
+.foot p { margin: 0; padding-top: .9em; border-top: 1px solid var(--rule); color: var(--soft); font-size: .8em; }
+.foot .ours { background: var(--mark); color: var(--mark-ink); padding: .1em .35em; text-decoration: none; }
 
 @media (prefers-reduced-motion: reduce) {
     a { transition: none; }
