@@ -11,9 +11,7 @@
 ## Chrome Web Store
 
 Item ID `nooeemkngkckhnlfbmikbkiiabbbnlap`. Upload `2read.zip` as a new
-version of the existing item so the ID stays the same. The server only
-accepts uploads from this ID. If the item has to be recreated under a new ID,
-the server has to be told the new one.
+version of the existing item so the ID stays the same.
 
 Chrome warns about the `browser_specific_settings` and `background.scripts`
 keys when loading unpacked. Both are for Firefox and are ignored by Chrome.
