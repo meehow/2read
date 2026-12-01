@@ -135,13 +135,14 @@ function extractArticle(maxImages, maxWidth) {
     // Things that are not the article and came along anyway. Readability
     // sometimes takes a container larger than the article, and sites put
     // advertisements between the paragraphs as ordinary linked pictures.
-    // Three checks, all made on the page itself:
+    // Four checks, all made on the page itself:
     //  - when the page has an <article> that holds nearly all of the kept
     //    text, whatever lies outside of it goes: teasers, footers, banners
     //  - a block that says nothing but "Advertisement" goes, together with
     //    what surrounds it as far as that holds no other text and no
     //    picture of its own
     //  - navigation goes
+    //  - a stand-in picture goes, see below
     if (paired) {
         const tagged = [...root.querySelectorAll('[data-2read]')];
         const texts = tagged.map(original).map(el => ({ el, length: el ? ownText(el).length : 0 })).filter(t => t.length);
@@ -193,6 +194,57 @@ function extractArticle(maxImages, maxWidth) {
             return slot;
         });
 
+        // Stand-ins. A site fills an empty advertisement slot with its logo
+        // until the advertisement arrives, and keeps the slot out of sight.
+        // That is a picture which the page has loaded and does not show, in
+        // a hidden block without any text. A picture that has not loaded
+        // may be a real one that waits for the reader to scroll, so it
+        // counts only without a description and with its file in the
+        // article more than once. A slot that is open for a moment shows
+        // the same file, so small copies without a description go as well.
+        const unseen = el => {
+            // Such a wrapper has no box of its own. What is inside decides.
+            if (getComputedStyle(el).display === 'contents') {
+                return !ownText(el) && [...el.children].every(unseen);
+            }
+            const r = el.getBoundingClientRect();
+            return r.width < 1 || r.height < 1 || !el.checkVisibility();
+        };
+        // Code is not text.
+        const silent = el => {
+            for (let walker = textNodes(el), node = walker.nextNode(); node; node = walker.nextNode()) {
+                if (node.textContent.trim() && !node.parentElement.closest('script, style, noscript')) {
+                    return false;
+                }
+            }
+            return true;
+        };
+        const pictures = tagged.filter(copy => copy.localName === 'img')
+            .map(copy => ({ copy, img: original(copy), url: pictureURL(copy) }))
+            .filter(p => p.url && p.img && p.img.localName === 'img');
+        const times = new Map();
+        pictures.forEach(p => times.set(p.url, (times.get(p.url) || 0) + 1));
+        const hidden = pictures.filter(({ img, url }) => {
+            if (!unseen(img)) {
+                return false;
+            }
+            let block = img;
+            while (block.parentElement && block.parentElement !== document.body && unseen(block.parentElement)) {
+                block = block.parentElement;
+            }
+            if (!silent(block)) {
+                return false;
+            }
+            // Loaded means: the very file that would be saved.
+            return img.complete && img.naturalWidth > 0 ? img.currentSrc === url : !img.alt.trim() && times.get(url) > 1;
+        });
+        const files = new Set(hidden.map(p => p.url));
+        const small = img => {
+            const r = img.getBoundingClientRect();
+            return Math.max(r.width, r.height, img.naturalWidth, img.naturalHeight) <= 100;
+        };
+        const standIns = pictures.filter(p => hidden.includes(p) || (files.has(p.url) && !p.img.alt.trim() && small(p.img)));
+
         const junk = el => (main && !main.contains(el) && !el.contains(main))
             || slots.some(slot => slot.contains(el))
             || el.closest('nav, [role=navigation]');
@@ -209,20 +261,19 @@ function extractArticle(maxImages, maxWidth) {
         }
         // Losing a third of the text means the page was misread, not cleaned.
         const gone = drop.reduce((n, copy) => n + copy.textContent.length, 0);
-        if (gone <= root.textContent.length / 3) {
-            const empty = el => !el.textContent.trim()
-                && !el.querySelector('img, picture, math, svg, video, audio, canvas, iframe, table, hr');
-            drop.forEach(copy => {
-                let up = copy.parentElement;
-                copy.remove();
-                // Wrappers that held nothing else.
-                while (up && up !== root && empty(up)) {
-                    const next = up.parentElement;
-                    up.remove();
-                    up = next;
-                }
-            });
-        }
+        const empty = el => !el.textContent.trim()
+            && !el.querySelector('img, picture, math, svg, video, audio, canvas, iframe, table, hr');
+        // Stand-ins hold no text and go either way.
+        [...(gone <= root.textContent.length / 3 ? drop : []), ...standIns.map(p => p.copy)].forEach(copy => {
+            let up = copy.parentElement;
+            copy.remove();
+            // Wrappers that held nothing else.
+            while (up && up !== root && empty(up)) {
+                const next = up.parentElement;
+                up.remove();
+                up = next;
+            }
+        });
     }
 
     const kept = new Set([...root.querySelectorAll('[data-2read]')].map(original));
