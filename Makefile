@@ -1,6 +1,8 @@
+# Packs src as it is committed, so one commit gives the same file on any
+# machine. TZ: the zip format stores local time.
 release:
-	rm -f 2read.zip
-	cd src && zip -r ../2read.zip . -x ".*"
+	@test -z "$$(git status --porcelain -- src)" || { echo "src has changes that are not committed. Commit them first."; exit 1; }
+	TZ=UTC git -C src archive --format=zip -o ../2read.zip HEAD .
 
 icons:
 	for s in 16 32 48 128; do rsvg-convert -w $$s -h $$s art/icon.svg -o src/icons/icon-$$s.png; done

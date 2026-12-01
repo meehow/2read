@@ -3,7 +3,8 @@
 1. Bump `version` in `src/manifest.json` and add a line to the release notes
    in `README.md`.
 2. `make lint`
-3. `make release` writes `2read.zip`. The same file goes to both stores.
+3. Commit, then `make release` writes `2read.zip` from the committed `src`.
+   One commit always gives the same file. It goes to both stores.
 4. Load `src/` unpacked in Chrome (`chrome://extensions`, developer mode) and
    in Firefox (`about:debugging`, temporary add-on) and save one real article
    in each.
