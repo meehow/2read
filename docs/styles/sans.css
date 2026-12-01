@@ -1,0 +1,32 @@
+
+/* Sans: crisp and plain, like a well set web page. */
+
+:root {
+    --paper: #fff;
+    --ink: #1e2126;
+    --soft: #646b76;
+    --rule: #dddfe3;
+    --wash: #f2f3f5;
+    --line: #b98f00;
+    --body-font: "Avenir Next", "Segoe UI Variable Text", "Segoe UI", Ubuntu, Roboto, "Noto Sans", system-ui, sans-serif;
+    --size: clamp(1rem, .95rem + .3vw, 1.1875rem);
+    --leading: 1.56;
+    --measure: 36em;
+    --gap: 1.05em;
+}
+@media (prefers-color-scheme: dark) {
+    :root {
+        --paper: #17181b;
+        --ink: #dcdee2;
+        --soft: #979da8;
+        --rule: #303339;
+        --wash: #212327;
+        --line: #b3922a;
+        --picture: #e8e8e8;
+    }
+}
+
+.title { font-size: clamp(1.9rem, 1.3rem + 2.8vw, 2.9rem); font-weight: 750; line-height: 1.08; letter-spacing: -.022em; }
+.source .byline { font-weight: 600; }
+.content h1, .content h2, .content h3, .content h4 { font-weight: 700; letter-spacing: -.01em; }
+.content h5, .content h6 { font-weight: 600; }

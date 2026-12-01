@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+    <title>2read: bookmark articles forever</title>
+    <meta name="description" content="Save a clean copy of any article in two clicks. Pictures included, no ads, no account, and a link that never changes. Free for Firefox and Chrome.">
+    <link rel="canonical" href="https://2read.net/">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="2read">
+    <meta property="og:title" content="2read: bookmark articles forever">
+    <meta property="og:description" content="Save a clean copy of any article in two clicks. Pictures included, no ads, no account, and a link that never changes.">
+    <meta property="og:url" content="https://2read.net/">
+    <meta property="og:image" content="https://2read.net/img/card.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" type="image/svg+xml" href="img/icon.svg">
+    <link rel="icon" type="image/png" sizes="48x48" href="img/icon-48.png">
+    <!-- The page wears the styles of a saved article. Without scripts it stays in Serif. -->
+    <link rel="stylesheet" href="styles/base.css">
+    <link rel="stylesheet" href="styles/serif.css" data-style="serif">
+    <link rel="stylesheet" href="styles/sans.css" data-style="sans" disabled>
+    <link rel="stylesheet" href="styles/compact.css" data-style="compact" disabled>
+    <link rel="stylesheet" href="site.css">
+    <script src="site.js"></script>
+</head>
+<body>
+    <header class="top wrap">
+        <a class="brand" href="/"><img src="img/icon.svg" alt="" width="30" height="30">2read</a>
+        <nav class="top-nav" aria-label="On this page">
+            <a href="#what">What you get</a>
+            <a href="#how">How it works</a>
+            <a href="#questions">Questions</a>
+        </nav>
+    </header>
+
+    <main>
+        <section class="hero wrap">
+            <div class="hero-text">
+                <h1 class="title">Bookmark articles forever.</h1>
+                <p class="hero-lede">A bookmark only remembers an address. When the article is deleted, rewritten or moved behind a paywall, your bookmark leads nowhere. 2read saves the article itself, clean and readable, and bookmarks that.</p>
+                <p class="install">
+                    <a class="button" data-browser="firefox" href="https://addons.mozilla.org/en-US/firefox/addon/2read/">Add to Firefox</a>
+                    <a class="button" data-browser="chrome" href="https://chromewebstore.google.com/detail/2read/nooeemkngkckhnlfbmikbkiiabbbnlap">Add to Chrome</a>
+                </p>
+                <p class="hero-note">Free. No account. Two clicks to your first saved article.</p>
+                <p class="hero-fact">38% of web pages that existed in 2013 were gone ten years later. <a href="https://www.pewresearch.org/data-labs/2024/05/17/when-online-content-disappears/">Pew Research Center, 2024</a></p>
+            </div>
+
+            <div class="hero-show">
+                <div class="show">
+                    <figure class="found">
+                        <figcaption>The page as you found it</figcaption>
+                        <div class="found-page" aria-hidden="true">
+                            <div class="junk junk-banner">Advertisement</div>
+                            <div class="found-bar"><b></b><i></i><i></i><i></i><span>Subscribe</span></div>
+                            <div class="found-cols">
+                                <div>
+                                    <p class="found-title">The pendulum that kept a town on time</p>
+                                    <div class="lines"></div>
+                                    <div class="junk junk-inline">Sign up for our newsletter</div>
+                                    <div class="lines"></div>
+                                    <div class="lines"></div>
+                                </div>
+                                <div>
+                                    <div class="junk junk-tall">Advertisement</div>
+                                    <p class="found-label">You may also like</p>
+                                    <div class="lines"></div>
+                                </div>
+                            </div>
+                            <div class="found-cookies"><span>We value your privacy</span><b>Accept all</b></div>
+                        </div>
+                    </figure>
+                    <figure class="kept">
+                        <div class="kept-page" aria-hidden="true">
+                            <p class="title">The pendulum that kept a town on time</p>
+                            <p class="lede">For two centuries one brass weight on a wire decided when the market opened and when the last train left.</p>
+                            <p class="source"><span>Sample Gazette</span></p>
+                            <div class="content">
+                                <img src="img/pendulum.svg" alt="" width="480" height="290">
+                                <p>The clock in the tower was never the clever part. The clever part hung below it: a rod just under a metre long, with a brass bob at the end, taking exactly two seconds to swing there and back.</p>
+                                <p>A pendulum keeps time because its swing depends on almost nothing. Not on the weight of the bob, and hardly on how wide it swings.</p>
+                            </div>
+                        </div>
+                        <figcaption>What 2read keeps</figcaption>
+                    </figure>
+                </div>
+                <div class="switch">
+                    <p class="switch-say">This page is set in a 2read reading style. Try the others.</p>
+                    <div class="seg" role="group" aria-label="Reading style">
+                        <button type="button" data-style="serif" aria-pressed="true">Serif</button>
+                        <button type="button" data-style="sans" aria-pressed="false">Sans</button>
+                        <button type="button" data-style="compact" aria-pressed="false">Compact</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="what" class="features wrap">
+            <h2 class="title section-title">What you get</h2>
+
+            <div class="feature">
+                <div class="feature-text content">
+                    <h3>Just the article.</h3>
+                    <p>Ads, cookie banners, newsletter boxes and “you may also like” stay behind. What is left is the text and its pictures, set for reading.</p>
+                </div>
+                <div class="feature-show sorted">
+                    <p class="sorted-label">Left behind</p>
+                    <ul class="sorted-gone">
+                        <li>Ads</li>
+                        <li>Cookie banners</li>
+                        <li>Newsletter boxes</li>
+                        <li>“You may also like”</li>
+                        <li>Menus and sidebars</li>
+                        <li>Scripts</li>
+                    </ul>
+                    <p class="sorted-label">Kept</p>
+                    <ul class="sorted-kept">
+                        <li>Headline</li>
+                        <li>Text</li>
+                        <li>Pictures</li>
+                        <li>Tables</li>
+                        <li>Formulas</li>
+                        <li>Code</li>
+                        <li>Links</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="feature">
+                <div class="feature-text content">
+                    <h3>Pictures and formulas come along.</h3>
+                    <p>Photos, charts and diagrams are stored with the text. Nothing is loaded from the original site, so nothing can go missing later. Formulas stay formulas.</p>
+                </div>
+                <div class="feature-show sheet content">
+                    <figure>
+                        <img src="img/pendulum.svg" alt="A pendulum drawn at both ends of its swing, its length marked L" width="480" height="290">
+                        <figcaption>The length of the rod sets the pace. The weight of the bob does not.</figcaption>
+                    </figure>
+                    <p>How long one swing there and back takes follows from the length <math><mi>L</mi></math> and gravity <math><mi>g</mi></math> alone:</p>
+                    <span class="formula"><math display="block"><mi>T</mi><mo>=</mo><mn>2</mn><mi>π</mi><msqrt><mfrac><mi>L</mi><mi>g</mi></mfrac></msqrt></math></span>
+                </div>
+            </div>
+
+            <div class="feature">
+                <div class="feature-text content">
+                    <h3>Three ways to read, day and night.</h3>
+                    <p>Serif for long reads, Sans for a crisp page, Compact when you want more on the screen. Each has a dark mode that follows your system.</p>
+                    <p class="switch-say">This page is set in one of them. Try the others.</p>
+                </div>
+                <div class="feature-show picks">
+                    <button type="button" class="pick" data-style="serif" aria-pressed="true" disabled>
+                        <span class="pick-name">Serif</span>
+                        <span class="pick-says">A quiet book page for long reads</span>
+                    </button>
+                    <button type="button" class="pick" data-style="sans" aria-pressed="false" disabled>
+                        <span class="pick-name">Sans</span>
+                        <span class="pick-says">Crisp and plain, like a well set web page</span>
+                    </button>
+                    <button type="button" class="pick" data-style="compact" aria-pressed="false" disabled>
+                        <span class="pick-name">Compact</span>
+                        <span class="pick-says">Small type and tight spacing for long reference pages</span>
+                    </button>
+                    <div class="switch">
+                        <div class="seg" role="group" aria-label="Day or night">
+                            <button type="button" data-scheme="auto" aria-pressed="true">Follow my system</button>
+                            <button type="button" data-scheme="light" aria-pressed="false">Light</button>
+                            <button type="button" data-scheme="dark" aria-pressed="false">Dark</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="feature">
+                <div class="feature-text content">
+                    <h3>A link that cannot change.</h3>
+                    <p>Every saved article gets an address made from its own content. The same address always leads to the same text. Nobody can swap it for something else, not even us.</p>
+                </div>
+                <div class="feature-show address">
+                    <p class="address-line"><span>inbrowser.link/ipfs/</span><mark>bafybeift3…y3jl4</mark></p>
+                    <dl class="address-parts">
+                        <div>
+                            <dt>inbrowser.link</dt>
+                            <dd>Opens the article in any browser and checks that it is the genuine one.</dd>
+                        </div>
+                        <div>
+                            <dt><mark>bafybei…</mark></dt>
+                            <dd>A fingerprint of the text and its pictures. Change one letter and the address would be a different one.</dd>
+                        </div>
+                    </dl>
+                </div>
+            </div>
+
+            <div class="feature">
+                <div class="feature-text content">
+                    <h3>Yours to keep.</h3>
+                    <p>Saved articles live on IPFS, an open network, not inside a service you have to trust. Anyone can keep a full copy on their own computer with one command, and that copy works without 2read.</p>
+                </div>
+                <div class="feature-show content pin">
+                    <pre><code>ipfs pin add bafybei…</code></pre>
+                    <p class="pin-note">On any computer that runs IPFS, for example with <a href="https://github.com/ipfs/ipfs-desktop/releases">IPFS Desktop</a>.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="how" class="how">
+            <div class="wrap how-grid">
+                <div>
+                    <h2 class="title section-title">How it works</h2>
+                    <ol class="steps">
+                        <li><strong>Open an article and click the 2read button.</strong></li>
+                        <li><strong>Check the preview and pick a style.</strong> Nothing has left your browser yet.</li>
+                        <li><strong>Press “Save article”.</strong> The clean copy opens in a new tab and lands in your bookmarks.</li>
+                    </ol>
+                </div>
+                <picture class="popup">
+                    <source srcset="img/popup-dark.png" media="(prefers-color-scheme: dark)">
+                    <img src="img/popup.png" alt="The 2read popup: a preview of the article, the choice of Serif, Sans or Compact, and the Save article button" width="340" height="277">
+                </picture>
+            </div>
+        </section>
+
+        <section id="questions" class="questions wrap">
+            <h2 class="title section-title">Questions</h2>
+            <dl class="faq">
+                <div>
+                    <dt>Is it free?</dt>
+                    <dd>Yes. No account, no subscription, no ads.</dd>
+                </div>
+                <div>
+                    <dt>Who can read what I save?</dt>
+                    <dd>Anyone who has the link. <a href="#privacy">More on that below.</a></dd>
+                </div>
+                <div>
+                    <dt>What if 2read goes away?</dt>
+                    <dd>Saved articles are ordinary IPFS content. As long as one computer on the network keeps a copy, the link works. Today that computer is ours. Pin the articles you care about and they no longer depend on us.</dd>
+                </div>
+                <div>
+                    <dt>Does it work on every page?</dt>
+                    <dd>It works where there is a real article: news, blogs, Wikipedia, documentation. On a shop page or a web app the popup tells you there is nothing to save.</dd>
+                </div>
+                <div>
+                    <dt>Which browsers?</dt>
+                    <dd>Firefox and Chrome on desktop, and browsers built on Chrome such as Edge, Brave and Vivaldi.</dd>
+                </div>
+                <div>
+                    <dt>Can a saved article be removed?</dt>
+                    <dd>Yes, from our server. <a href="https://github.com/meehow/2read/issues">Open an issue</a> with its link. Copies that other people keep are out of our hands.</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section id="privacy" class="public wrap">
+            <h2 class="title section-title">Everything you save is public</h2>
+            <div class="content">
+                <p>A saved article is a public page. Anyone who has its link can read it, without logging in. So do not save pages that are meant for you alone: your inbox, your bank, anything private behind a login.</p>
+                <p>When you press “Save article”, the extension sends the address of the page, its cleaned text and its pictures to <code>ipfs.2read.net</code>, which stores them. Nothing is sent before that, and nothing about any other page you visit. There is no account and no sign-up.</p>
+                <p>To have an article removed from our server, <a href="https://github.com/meehow/2read/issues">open an issue</a> with its link.</p>
+                <p>This website sets no cookies and loads nothing from anyone else.</p>
+            </div>
+        </section>
+
+        <section class="closing">
+            <div class="wrap">
+                <h2 class="title">Save the next article you would hate to lose.</h2>
+                <p class="install">
+                    <a class="button" data-browser="firefox" href="https://addons.mozilla.org/en-US/firefox/addon/2read/">Add to Firefox</a>
+                    <a class="button" data-browser="chrome" href="https://chromewebstore.google.com/detail/2read/nooeemkngkckhnlfbmikbkiiabbbnlap">Add to Chrome</a>
+                </p>
+            </div>
+        </section>
+    </main>
+
+    <footer class="bottom wrap">
+        <p>The extension is open source. <a href="https://github.com/meehow/2read">Read the code on GitHub.</a></p>
+        <p><a href="#privacy">Everything you save is public</a></p>
+    </footer>
+</body>
+</html>
