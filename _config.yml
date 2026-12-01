@@ -1,6 +1,0 @@
-theme: jekyll-theme-cayman
-exclude:
-  - art
-  - src
-  - Makefile
-  - PUBLISHING.md
