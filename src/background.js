@@ -202,6 +202,10 @@ function extractArticle(maxImages, maxWidth) {
         // counts only without a description and with its file in the
         // article more than once. A slot that is open for a moment shows
         // the same file, so small copies without a description go as well.
+        // And before the reader scrolls every slot may be open. Then the
+        // file is known by this: small, no description, there more than
+        // once, and each time alone in a block that says nothing. An icon
+        // next to words or in a table is none of that.
         const unseen = el => {
             // Such a wrapper has no box of its own. What is inside decides.
             if (getComputedStyle(el).display === 'contents') {
@@ -243,7 +247,15 @@ function extractArticle(maxImages, maxWidth) {
             const r = img.getBoundingClientRect();
             return Math.max(r.width, r.height, img.naturalWidth, img.naturalHeight) <= 100;
         };
-        const standIns = pictures.filter(p => hidden.includes(p) || (files.has(p.url) && !p.img.alt.trim() && small(p.img)));
+        const alone = img => {
+            let block = img.parentElement;
+            while (block && block !== document.body && /^(inline|contents)/.test(getComputedStyle(block).display)) {
+                block = block.parentElement;
+            }
+            return block && silent(block) && !img.closest('td, th, li, dt, dd');
+        };
+        const standIns = pictures.filter(p => hidden.includes(p) || (!p.img.alt.trim() && small(p.img)
+            && (files.has(p.url) || (times.get(p.url) > 1 && alone(p.img)))));
 
         const junk = el => (main && !main.contains(el) && !el.contains(main))
             || slots.some(slot => slot.contains(el))
