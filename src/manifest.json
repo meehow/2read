@@ -1,7 +1,7 @@
 {
     "manifest_version": 3,
     "name": "2read",
-    "version": "2.0.0",
+    "version": "2.1.0",
     "homepage_url": "https://2read.net/",
     "description": "Convert article in current tab to readable form and upload it to IPFS.",
     "icons": {
@@ -13,7 +13,8 @@
     "permissions": [
         "activeTab",
         "scripting",
-        "bookmarks"
+        "bookmarks",
+        "storage"
     ],
     "host_permissions": [
         "<all_urls>"

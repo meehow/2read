@@ -15,9 +15,13 @@ const PREVIEW_TTL_MS = 60000;
 // Among the candidates of a srcset, take the largest up to this width.
 const MAX_IMAGE_WIDTH = 1600;
 
+// The bookmark folder that saved articles go into.
+const FOLDER_TITLE = '2read';
+
 const DEFAULT_TITLE = chrome.runtime.getManifest().action.default_title;
 const busy = new Set();
 let previewed = null;
+let filing = Promise.resolve();
 
 // Runs inside the page, after Readability.js has been injected.
 function extractArticle(maxImages, maxWidth) {
@@ -524,6 +528,30 @@ async function preview(tabId) {
     }
 }
 
+// Puts the bookmark into the 2read folder. Only the ID of that folder is
+// remembered, so it can be renamed or moved and is still the one. Bookmarks
+// are never looked up: a folder that was deleted shows as a failed create,
+// and a new one is made.
+async function file(title, url) {
+    const { folderId } = await chrome.storage.local.get('folderId');
+    if (folderId) {
+        try {
+            await chrome.bookmarks.create({ parentId: folderId, title, url });
+            return;
+        } catch { /* the folder is gone */ }
+    }
+    const folder = await chrome.bookmarks.create({ title: FOLDER_TITLE });
+    await chrome.storage.local.set({ folderId: folder.id });
+    await chrome.bookmarks.create({ parentId: folder.id, title, url });
+}
+
+// One at a time, or two first saves would each make a folder.
+function bookmark(title, url) {
+    const filed = filing.then(() => file(title, url));
+    filing = filed.catch(() => {});
+    return filed;
+}
+
 async function save(tabId, style) {
     let article;
     if (previewed && previewed.tabId === tabId && Date.now() - previewed.at < PREVIEW_TTL_MS) {
@@ -564,7 +592,7 @@ async function save(tabId, style) {
     const url = `${GATEWAY}${cid}/`;
     const tab = await chrome.tabs.get(tabId);
     await chrome.tabs.create({ url, index: tab.index + 1, openerTabId: tab.id });
-    await chrome.bookmarks.create({ title: article.title || url, url });
+    await bookmark(article.title || url, url);
 }
 
 function show(tabId, text, title) {

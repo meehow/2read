@@ -23,8 +23,10 @@ Answers for the privacy tab:
   page on IPFS and bookmark the link.
 - **activeTab, scripting:** Read the article from the current tab when the user
   opens the 2read popup. Nothing runs on any page before that.
-- **bookmarks:** Create a bookmark for the saved article. Existing bookmarks
-  are never read.
+- **bookmarks:** Create a folder named 2read and a bookmark in it for each
+  saved article. Existing bookmarks are never read.
+- **storage:** Remember the ID of that folder, so the next article goes into
+  the same one. Nothing else is stored.
 - **Host permission (all sites):** Articles embed images from many other
   hosts. The extension downloads those images so they can be stored with the
   article, and that needs access to arbitrary image hosts. It also sends the

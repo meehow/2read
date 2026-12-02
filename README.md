@@ -46,12 +46,17 @@ readable page on [IPFS](https://ipfs.tech/) and bookmarks its permanent link.
    bookmarks it. [inbrowser.link](https://inbrowser.link/) is a gateway that
    fetches and verifies the content inside your browser.
 
+Bookmarks go into a folder named `2read`, made on the first save. You can
+rename that folder or move it anywhere and it stays the one that is used. With
+bookmark sync, every computer makes its own.
+
 ## Permissions
 
 | Permission | Why it is needed |
 | --- | --- |
 | `activeTab`, `scripting` | Read the article from the current tab when you open the popup. |
-| `bookmarks` | Create the bookmark for the saved article. Existing bookmarks are never read. |
+| `bookmarks` | Create the `2read` folder and the bookmark for each saved article. Existing bookmarks are never read. |
+| `storage` | Remember which bookmark folder is the one 2read made. |
 | Access to all sites | Articles embed pictures from many other hosts. The extension has to download them itself to store them with the article, because a page cannot hand over pictures that come from another host. |
 
 ## What is sent, and what is public
@@ -109,6 +114,7 @@ show the three reading styles as they really are.
 
 ## Release notes
 
+- v2.1 - bookmarks go into a `2read` folder that can be renamed or moved
 - v2.0 - works again. Manifest V3, own storage server instead of the public
   writable gateways that no longer exist, images and styles stored with each
   article, updated Readability. A preview before anything is saved, three
