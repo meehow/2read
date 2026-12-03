@@ -46,11 +46,13 @@ its original works well.
 Add-on ID `{5574a959-7d28-41e4-919d-cff1ab57d4be}`, set in the manifest so the
 upload lands on the existing listing.
 
-- `web-ext lint` reports four warnings and all are expected: Firefox ignores
-  `background.service_worker`, the Android minimum version note, and two
-  `innerHTML` assignments inside Mozilla's own Readability.
-- Untick Android when asked about compatibility. The bookmarks API does not
-  exist there.
+- `web-ext lint` reports three warnings and all are expected: Firefox ignores
+  `background.service_worker`, and two `innerHTML` assignments inside
+  Mozilla's own Readability.
+- Tick Android when asked about compatibility. The bookmarks API does not
+  exist there, so on a phone the saved article opens and is not bookmarked.
+  The minimum is Firefox for Android 142, the first that knows the data
+  declaration in the manifest.
 - The manifest declares the data it transmits (`websiteContent` and
   `browsingActivity`, because the address of the saved page is sent along).
   Firefox shows this to the user at install time.

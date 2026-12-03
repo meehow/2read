@@ -50,6 +50,9 @@ Bookmarks go into a folder named `2read`, made on the first save. You can
 rename that folder or move it anywhere and it stays the one that is used. With
 bookmark sync, every computer makes its own.
 
+Firefox for Android gives extensions no access to bookmarks. There the saved
+article opens in a new tab and you bookmark it yourself.
+
 ## Permissions
 
 | Permission | Why it is needed |
@@ -106,7 +109,7 @@ Then:
 - `make release` packs the committed `src/` into `2read.zip` for the stores.
   One commit always gives the same file, byte for byte.
 
-It needs Chrome 121 or Firefox 140, or newer.
+It needs Chrome 121, Firefox 140 or Firefox for Android 142, or newer.
 
 The website is plain HTML and CSS without a build step either. The files in
 `docs/styles/` are the stylesheets that saved articles get, so the site can
@@ -114,7 +117,8 @@ show the three reading styles as they really are.
 
 ## Release notes
 
-- v2.1 - bookmarks go into a `2read` folder that can be renamed or moved
+- v2.1 - bookmarks go into a `2read` folder that can be renamed or moved.
+  Works on Firefox for Android
 - v2.0 - works again. Manifest V3, own storage server instead of the public
   writable gateways that no longer exist, images and styles stored with each
   article, updated Readability. A preview before anything is saved, three

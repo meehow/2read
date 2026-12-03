@@ -547,6 +547,10 @@ async function file(title, url) {
 
 // One at a time, or two first saves would each make a folder.
 function bookmark(title, url) {
+    // Firefox for Android has no bookmarks. The saved article still opens.
+    if (!chrome.bookmarks) {
+        return Promise.resolve();
+    }
     const filed = filing.then(() => file(title, url));
     filing = filed.catch(() => {});
     return filed;
@@ -591,7 +595,12 @@ async function save(tabId, style) {
 
     const url = `${GATEWAY}${cid}/`;
     const tab = await chrome.tabs.get(tabId);
-    await chrome.tabs.create({ url, index: tab.index + 1, openerTabId: tab.id });
+    const place = { url, index: tab.index + 1 };
+    // Firefox for Android refuses the whole call when this is set.
+    if ((await chrome.runtime.getPlatformInfo()).os !== 'android') {
+        place.openerTabId = tab.id;
+    }
+    await chrome.tabs.create(place);
     await bookmark(article.title || url, url);
 }
 

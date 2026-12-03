@@ -108,3 +108,13 @@ button {
 button:hover:enabled { filter: brightness(.95); }
 button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 button:disabled { opacity: .5; cursor: default; }
+
+/* Firefox for Android shows the popup as a whole page, on a touch screen. */
+@media (hover: none) and (pointer: coarse) {
+    body { width: auto; min-width: 340px; max-width: 480px; margin-inline: auto; font-size: 16px; }
+    main { padding: 16px; }
+    .styles span { padding-block: 12px; }
+    .styles label[data-style="compact"] span { padding-block: 13px; }
+    .note, .styles legend, .sheet-source { font-size: 13px; }
+    button { padding: 14px 12px; font-size: 16px; }
+}
